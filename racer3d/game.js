@@ -8,7 +8,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from './vendor/GLTFLoader.js';
 import { MeshoptDecoder } from './vendor/meshopt_decoder.module.js';
-import { Snd } from './audio.js?v=7';
+import { Snd } from './audio.js?v=8';
 
 const CFG = Object.assign({ rankEndpoint: '', game: '3d' }, window.CHAGIS_RACER3D || {});
 const $ = (s) => document.querySelector(s);
@@ -82,7 +82,9 @@ const dmgMul = () => Math.min(1.8, 1 + .05 * (G.level - 1));
 const fuelMul = () => Math.min(1.6, 1 + .03 * (G.level - 1));
 /* 받힌 뒤 멈칫하는 시간: 레벨이 오를수록 짧아짐 */
 const stunTime = () => Math.max(.45, 1.0 - .04 * (G.level - 1));
-const SHOP_COOL = 45;
+/* 매장 순환: 3곳 중 한 곳만 OPEN. 이용하면 그곳은 닫히고 다음 매장(A→C→B→A)이 열림 */
+let openShop = 0;
+const SHOP_NEXT = (i) => (i + 2) % shops.length;
 /* 체력 통을 2/3로: 모든 피해에 1.5배 */
 const HP_SCALE = 1.5;
 /* 연료 통을 2/3로: 주행 소모 1.5배 (가득 ≈ 47초 전속) */
@@ -149,7 +151,7 @@ function pushBox(B, x0, z0, x1, z1, h, tile, bandTop) {
   for (const [ax, az, bx, bz, nx, nz, sh] of faces) { const len = Math.hypot(bx - ax, bz - az), u0 = (ax * .37 + az * .61);
     pushQuad(B, ax, az, bx, bz, nx, nz, 0, h, u0 / tile, (u0 + len) / tile, 0, h / tile, sh); }
 }
-const SHOP_SPOTS = [{ x: 0, z: -121, face: 'S' }, { x: 121, z: 40, face: 'W' }, { x: -52, z: 121, face: 'N' }];
+const SHOP_SPOTS = [{ x: 0, z: -121, face: 'S', name: '북쪽' }, { x: 121, z: 40, face: 'W', name: '동쪽' }, { x: -52, z: 121, face: 'N', name: '남쪽' }];
 /* ---- 건물 입체 요소 (인스턴스) ---- */
 const INST = { ledge: [], fin: [], balc: [], rail: [], sign: [], roofBox: [], tank: [], ac: [], awn: [], pillar: [], trunk: [], crown: [], crown2: [], hedge: [], win: [], frame: [], parapet: [], corner: [], pipe: [], lobby: [], dish: [], band: [] };
 const _m4 = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler();
@@ -414,10 +416,10 @@ function buildShop(sp) {
   const light = new THREE.PointLight(0xbfe6ff, 160, 40, 2); light.position.set(cx + nx * (half + 1), 6, cz + nz * (half + 1)); grp.add(light);
   const beacon = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexture(), color: 0x5cb7f9, transparent: true, opacity: .9, depthWrite: false })); beacon.scale.set(5, 5, 1); beacon.position.set(padCX, 7, padCZ); grp.add(beacon);
   const labOpen = textTexture([{ text: '🔧 차기스 PRO', size: 120, y: 110, color: '#ffffff' }, { text: 'OPEN · 복원+주유', size: 104, y: 262, color: '#ffd34a' }], { w: 1024, h: 380, bg: 'rgba(10,27,56,.85)', border: '#18a8f1' });
-  const labCool = textTexture([{ text: '🔧 차기스 PRO', size: 120, y: 110, color: '#c9d2e0' }, { text: '준비 중…', size: 104, y: 262, color: '#8fa3bd' }], { w: 1024, h: 380, bg: 'rgba(30,34,46,.85)', border: '#55606f' });
+  const labCool = textTexture([{ text: '🔧 차기스 PRO', size: 120, y: 110, color: '#c9d2e0' }, { text: 'CLOSED · 다른 매장으로', size: 96, y: 262, color: '#8fa3bd' }], { w: 1024, h: 380, bg: 'rgba(30,34,46,.85)', border: '#55606f' });
   const lab = new THREE.Sprite(new THREE.SpriteMaterial({ map: labOpen, transparent: true, depthWrite: false })); lab.scale.set(10, 3.7, 1); lab.position.set(padCX, 10.5, padCZ); grp.add(lab);
   scene.add(grp);
-  shops.push({ x: padCX, z: padCZ, w: padW, d: padD, cool: 0, ring, beacon, lab, labOpen, labCool, pad, grp, bx: cx, bz: cz });
+  shops.push({ x: padCX, z: padCZ, w: padW, d: padD, open: false, name: sp.name, ring, beacon, lab, labOpen, labCool, pad, grp, bx: cx, bz: cz });
 }
 
 /* ============================================================
@@ -618,7 +620,7 @@ function buildMinimapBase() {
 function drawMinimap() {
   const g = mini, s = 236 / L; g.clearRect(0, 0, 236, 236); g.drawImage(miniBase, 0, 0);
   const P = (x, z) => [(x + HALF) * s, (z + HALF) * s];
-  for (const sh of shops) { const [x, y] = P(sh.x, sh.z); g.fillStyle = sh.cool > 0 ? '#5a6478' : '#5cb7f9'; g.beginPath(); g.arc(x, y, 7, 0, TAU); g.fill(); g.fillStyle = '#fff'; g.font = 'bold 10px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('🔧', x, y + 1); }
+  for (const sh of shops) { const [x, y] = P(sh.x, sh.z); g.fillStyle = sh.open ? '#5cb7f9' : '#5a6478'; g.beginPath(); g.arc(x, y, sh.open ? 8 : 6, 0, TAU); g.fill(); g.fillStyle = '#fff'; g.font = 'bold 10px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('🔧', x, y + 1); }
   for (const c of civs) { const [x, y] = P(c.x, c.z); g.fillStyle = '#8891a6'; g.beginPath(); g.arc(x, y, 2.2, 0, TAU); g.fill(); }
   for (const c of chasers) { const [x, y] = P(c.x, c.z); g.fillStyle = '#ff3b2a'; g.beginPath(); g.arc(x, y, 4, 0, TAU); g.fill(); }
   const [px, py] = P(G.car.x, G.car.z); g.save(); g.translate(px, py); g.rotate(-G.car.a); g.fillStyle = '#5cb7f9'; g.beginPath(); g.moveTo(0, -8); g.lineTo(6, 6); g.lineTo(0, 3); g.lineTo(-6, 6); g.closePath(); g.fill(); g.restore();
@@ -626,8 +628,8 @@ function drawMinimap() {
 const _v3 = new THREE.Vector3();
 function updateShopArrow() {
   if (G.mode !== 'run' || G.pit) { hud.shopArrow.hidden = true; return; }
-  let best = null, bd = 1e9; for (const sh of shops) { const d = Math.hypot(sh.x - G.car.x, sh.z - G.car.z); if (d < bd) { bd = d; best = sh; } }
-  if (!best) return; hud.shopArrow.hidden = false; hud.shopDist.textContent = Math.round(bd) + 'm'; hud.shopArrowIn.classList.toggle('cool', best.cool > 0);
+  const best = shops.find((sh) => sh.open); if (!best) { hud.shopArrow.hidden = true; return; } const bd = Math.hypot(best.x - G.car.x, best.z - G.car.z);
+  hud.shopArrow.hidden = false; hud.shopDist.textContent = best.name + ' ' + Math.round(bd) + 'm'; hud.shopArrowIn.classList.remove('cool');
   _v3.set(best.x, 8, best.z).project(camera); const w = innerWidth, h = innerHeight; let sx = (_v3.x * .5 + .5) * w, sy = (-_v3.y * .5 + .5) * h; const behind = _v3.z > 1;
   if (behind) { sx = w - sx; sy = h * .78; }
   sx = clamp(sx, 76, w - 76); sy = clamp(sy, 150, h - 150);
@@ -650,11 +652,12 @@ function resetWorld() {
   for (const p of particles) { p.alive = false; p.s.visible = false; }
   G = newGame(); rng = makeRng(G.seed);
   G.car.x = 0; G.car.z = 20; G.car.a = 0; G.car.v = 0; G.car.y = 0;
-  for (const sh of shops) { sh.cool = 0; paintShop(sh); }
+  setOpenShop(Math.floor(rng() * shops.length));
   for (let i = 0; i < 12; i++) spawnCiv();
   hud.pit.hidden = true; hud.warn.hidden = true; hud.shopArrow.hidden = true; input.left = input.right = input.brake = input.boost = false; boostOn = false; boostT = 0; hud.fuelWrap.classList.remove('boost'); $('#padBoost').classList.remove('fire');
 }
-function paintShop(sh) { const open = sh.cool <= 0; sh.ring.material.color.setHex(open ? 0x5cb7f9 : 0x55606f); sh.beacon.material.color.setHex(open ? 0x5cb7f9 : 0x55606f); sh.pad.material.opacity = open ? 1 : .35; sh.lab.material.map = open ? sh.labOpen : sh.labCool; sh.lab.material.needsUpdate = true; }
+function setOpenShop(i) { openShop = i; shops.forEach((sh, k) => { sh.open = k === i; paintShop(sh); }); }
+function paintShop(sh) { const open = sh.open; sh.ring.material.color.setHex(open ? 0x5cb7f9 : 0x55606f); sh.beacon.material.color.setHex(open ? 0x5cb7f9 : 0x55606f); sh.pad.material.opacity = open ? 1 : .35; sh.lab.material.map = open ? sh.labOpen : sh.labCool; sh.lab.material.needsUpdate = true; }
 const input = { left: false, right: false, brake: false, boost: false };
 let boostOn = false, boostT = 0;
 let camPos = new THREE.Vector3(), camLook = new THREE.Vector3(), heroYaw = 0, heroLean = 0, lastDanger = 0;
@@ -708,8 +711,7 @@ function step(dt) {
     }
   }
   // 수리 매장 진입 판정
-  if (G.mode === 'run' && !G.pit) for (const sh of shops) { if (Math.abs(car.x - sh.x) < sh.w / 2 && Math.abs(car.z - sh.z) < sh.d / 2) { if (sh.cool <= 0) enterPit(sh); } }
-  for (const sh of shops) if (sh.cool > 0) { sh.cool -= dt; if (sh.cool <= 0) { sh.cool = 0; paintShop(sh); } }
+  if (G.mode === 'run' && !G.pit) for (const sh of shops) { if (Math.abs(car.x - sh.x) < sh.w / 2 && Math.abs(car.z - sh.z) < sh.d / 2) { if (sh.open) enterPit(sh); else if (G.t - (sh.lastClosedHint || -9) > 6) { sh.lastClosedHint = G.t; const o = shops[openShop]; toast('🚫 이 매장은 CLOSED · ' + o.name + ' 매장이 열려 있어요', '#ffb3a0'); } } }
   // 고장 / 연료 소진
   if (G.mode === 'run' && !G.pit) {
     if (G.dmg >= 100) { G.mode = 'dead'; G.dead = 0; G.deadWhy = 'dmg'; Snd.breakdown(); banner('💥 고장!', '내구도 0% — 차가 멈췄습니다'); }
@@ -728,7 +730,7 @@ function step(dt) {
   // ----- 메시 갱신 -----
   heroLean = lerp(heroLean, -steer * clamp(Math.abs(car.v) / 30, 0, 1) * .05, Math.min(1, dt * 8)); poseMesh(hero, car, heroLean);
   for (const c of all) poseMesh(c.mesh, c);
-  for (const sh of shops) { sh.beacon.material.opacity = sh.cool > 0 ? .4 : .6 + .4 * Math.sin(performance.now() / 180); }
+  for (const sh of shops) { sh.beacon.material.opacity = sh.open ? .6 + .4 * Math.sin(performance.now() / 180) : .3; }
   // ----- 카메라 -----
   const [fx, fz] = fwdOf(car.a); const sp = clamp(Math.abs(car.v) / 36, 0, 1);
   const back = 9.4 + sp * 1.6, up = 4.3 + sp * .5;
@@ -756,7 +758,7 @@ function updatePit(dt) {
     if (car.v <= 0.05 || p.t > 1.2) { car.v = 0; p.phase = 'work'; p.t = 0; Snd.pitWork(); hud.pitTitle.textContent = '🔧 덴트 복원 + ⛽ 주유 중…'; } }
   else if (p.phase === 'work') { const k = clamp(p.t / 2.2, 0, 1); G.dmg = p.d0 * (1 - k); G.fuel = lerp(p.f0, 100, k); hud.pitBar.style.width = (k * 100) + '%';
     if (Math.random() < .6) { const [fx, fz] = fwdOf(car.a); spawnParticle(car.x + (Math.random() - .5) * 1.6 + fx * (Math.random() - .5) * 3, .6 + Math.random() * .8, car.z + (Math.random() - .5) * 1.6 + fz * (Math.random() - .5) * 3, (Math.random() - .5) * 3, 2 + Math.random() * 3, (Math.random() - .5) * 3, .3 + Math.random() * .3, 0xffe9a0, .18); }
-    if (k >= 1) { p.phase = 'go'; p.t = 0; G.dmg = 0; G.fuel = 100; p.sh.cool = SHOP_COOL; paintShop(p.sh); Snd.pitDone(); hud.pitTitle.textContent = '✨ 새 차처럼! 출발!'; toast('✨ 복원 + 주유 완료!', '#ffd34a'); } }
+    if (k >= 1) { p.phase = 'go'; p.t = 0; G.dmg = 0; G.fuel = 100; setOpenShop(SHOP_NEXT(openShop)); Snd.pitDone(); hud.pitTitle.textContent = '✨ 새 차처럼! 출발!'; toast('✨ 복원 + 주유 완료! 다음 매장 → ' + shops[openShop].name + ' 🔧', '#ffd34a'); } }
   else { // 출발 부스트
     const steer = (input.left ? -1 : 0) + (input.right ? 1 : 0); integrate(car, dt, 16, vmaxPlayer() * 1.05, false, steer); collideBoxes(car, VEH.hero.len);
     if (p.t > .7) hud.pit.hidden = true; if (p.t > 1.6) { G.pit = null; G.immune = 1.2; } }
