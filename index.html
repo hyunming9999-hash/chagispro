@@ -403,8 +403,18 @@ a[x-apple-data-detectors]{color:inherit!important;text-decoration:none!important
 /* ---------- 3D 카드 (RACER 3D 입구). 2D 카드(#openGame)는 숨기고, 3D 카드 안의 버튼으로 연다 ---------- */
 .racer-card[hidden]{display:none}
 .racer-card--3d{cursor:default}
-.racer-card--3d .bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:72% 50%;z-index:-2;transition:transform .6s ease}
-.racer-card--3d:hover .bg{transform:scale(1.03)}
+.racer-card--3d .bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:72% 50%;z-index:-2;transform-origin:62% 55%;animation:cardKb 18s ease-in-out infinite alternate}
+.racer-card--3d .bgv{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:72% 50%;z-index:-2;opacity:0;transition:opacity .9s ease;pointer-events:none}
+.racer-card--3d.vid .bgv{opacity:1}
+.racer-card--3d.vid .bg{animation:none}
+.racer-card--3d .glint{position:absolute;inset:0;z-index:0;pointer-events:none;background:linear-gradient(105deg,transparent 42%,rgba(255,255,255,.075) 50%,transparent 58%);transform:translateX(-130%);animation:cardGlint 9s ease-in-out 1.5s infinite}
+.racer-card--3d .play{animation:cardPlay 2.6s ease-in-out infinite}
+.racer-card--3d .ttl .e i{animation:card3dGlow 3s ease-in-out infinite}
+@keyframes cardKb{from{transform:scale(1)}to{transform:scale(1.07)}}
+@keyframes cardGlint{0%,68%{transform:translateX(-130%)}100%{transform:translateX(130%)}}
+@keyframes cardPlay{0%,100%{box-shadow:0 0 0 2px rgba(255,255,255,.18) inset,0 6px 20px rgba(20,115,199,.55)}50%{box-shadow:0 0 0 2px rgba(255,255,255,.3) inset,0 6px 26px rgba(92,183,249,.85),0 0 0 7px rgba(92,183,249,.16)}}
+@keyframes card3dGlow{0%,100%{filter:drop-shadow(0 0 10px rgba(255,205,74,.35))}50%{filter:drop-shadow(0 0 22px rgba(255,205,74,.8))}}
+@media (prefers-reduced-motion:reduce){.racer-card--3d .bg,.racer-card--3d .glint,.racer-card--3d .play,.racer-card--3d .ttl .e i{animation:none}}
 .racer-card--3d .shade{background:linear-gradient(90deg,rgba(2,6,15,.9) 0%,rgba(2,6,15,.66) 40%,rgba(2,6,15,.12) 70%,rgba(2,6,15,0) 100%),linear-gradient(0deg,rgba(2,6,15,.78),rgba(2,6,15,0) 50%)}
 .racer-card--3d .chip.new{background:rgba(252,82,48,.2);box-shadow:inset 0 0 0 1px rgba(252,82,48,.75);color:#ffb3a3;letter-spacing:.1em}
 .racer-card--3d .chip.new i{background:#fc5230;box-shadow:0 0 8px #fc5230}
@@ -544,7 +554,9 @@ a[x-apple-data-detectors]{color:inherit!important;text-decoration:none!important
 
   <div class="racer-card racer-card--3d" id="card3d">
     <img class="bg" src="racer3d/assets/card.jpg" alt="" decoding="async">
+    <video class="bgv" muted loop playsinline preload="none" disablepictureinpicture disableremoteplayback aria-hidden="true" tabindex="-1"></video>
     <span class="shade" aria-hidden="true"></span>
+    <span class="glint" aria-hidden="true"></span>
     <span class="in"><span class="stack">
       <span class="chips">
         <span class="chip new"><i aria-hidden="true"></i>NEW · 3D</span>
@@ -1971,6 +1983,20 @@ loadHall();
   }
   if('ResizeObserver' in window){new ResizeObserver(fit3d).observe(c3);}
   fit3d(); if(document.fonts&&document.fonts.ready){document.fonts.ready.then(fit3d);}
+  /* 배경 영상(6초 루프, 약 1MB): 카드가 화면 근처에 올 때만 내려받고, 화면 밖·탭 숨김이면 멈춤.
+     움직임 줄이기 설정·데이터 절약 모드·자동재생 차단이면 정지 이미지 + CSS 움직임만 */
+  var v=c3.querySelector('.bgv'), reduceM=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches, saveD=navigator.connection&&navigator.connection.saveData;
+  if(v&&!reduceM&&!saveD&&v.canPlayType&&v.canPlayType('video/mp4')){
+    var armed=false;
+    var tryPlay=function(){ v.muted=true; var p=v.play(); if(p&&p.then){p.then(function(){c3.classList.add('vid');}).catch(function(){});} };
+    var arm=function(){ if(armed){return;} armed=true; v.src='racer3d/assets/card.mp4'; v.load(); tryPlay(); };
+    v.addEventListener('playing',function(){c3.classList.add('vid');});
+    v.addEventListener('error',function(){c3.classList.remove('vid');});
+    if('IntersectionObserver' in window){
+      new IntersectionObserver(function(es){ if(es[0].isIntersecting){ arm(); if(v.paused){tryPlay();} } else if(armed&&!v.paused){ v.pause(); } },{rootMargin:'240px'}).observe(c3);
+    } else { arm(); }
+    document.addEventListener('visibilitychange',function(){ if(!armed){return;} if(document.hidden){v.pause();} else {tryPlay();} });
+  }
 })();
 })();
 </script>

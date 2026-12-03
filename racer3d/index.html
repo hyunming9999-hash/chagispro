@@ -18,6 +18,7 @@ window.CHAGIS_RACER3D = { rankEndpoint: "https://script.google.com/macros/s/AKfy
 <style>
 :root{--navy:#0a1b38;--navy2:#102b56;--blue:#1475cb;--sky:#5cb7f9;--ice:#b8e9ff;--amber:#ffcd4a;--alert:#fc5230;--mist:#8fa3bd;--fh:"Black Han Sans","Apple SD Gothic Neo","Malgun Gothic",sans-serif;--fb:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;color-scheme:dark}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+.screen,.hall,#h-hint,#h-toast,#h-banner,#h-bannerSub{word-break:keep-all;overflow-wrap:break-word}
 html,body{margin:0;height:100%;background:#050b16;color:#fff;font-family:var(--fb);overflow:hidden;overscroll-behavior:none;touch-action:none;user-select:none;-webkit-user-select:none}
 button{font-family:inherit}
 #stage{position:fixed;inset:0}
@@ -44,7 +45,7 @@ button{font-family:inherit}
 .title b{font-size:66px;font-weight:400;background:linear-gradient(90deg,#fff 0%,#b8e9ff 45%,#5cb7f9 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 18px rgba(92,183,249,.55))}
 .title em{display:block;font-size:22px;font-style:normal;color:var(--amber);letter-spacing:.06em;margin-top:4px}
 .rules{width:100%;display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
-.rules div{padding:10px 10px;border-radius:12px;background:rgba(10,27,56,.75);box-shadow:inset 0 0 0 1px rgba(88,204,255,.3);font-size:13px;line-height:1.4;text-align:left}
+.rules div{padding:10px 10px;border-radius:12px;background:rgba(10,27,56,.75);box-shadow:inset 0 0 0 1px rgba(88,204,255,.3);font-size:13px;line-height:1.45;text-align:center;word-break:keep-all;overflow-wrap:break-word;text-wrap:pretty}
 .rules div b{display:block;font-size:14px;color:var(--amber);margin-bottom:2px}
 .rules div.wide{grid-column:1/-1}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:.5em;width:100%;max-width:300px;min-height:54px;padding:0 20px;border:0;border-radius:99px;font-size:18px;font-weight:900;color:#fff;cursor:pointer;background:linear-gradient(90deg,var(--blue),var(--sky));box-shadow:0 0 0 2px rgba(255,255,255,.15) inset,0 8px 24px rgba(20,115,199,.5);transition:transform .1s}
