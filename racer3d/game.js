@@ -8,7 +8,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from './vendor/GLTFLoader.js';
 import { MeshoptDecoder } from './vendor/meshopt_decoder.module.js';
-import { Snd } from './audio.js?v=6';
+import { Snd } from './audio.js?v=7';
 
 const CFG = Object.assign({ rankEndpoint: '', game: '3d' }, window.CHAGIS_RACER3D || {});
 const $ = (s) => document.querySelector(s);
@@ -85,8 +85,10 @@ const stunTime = () => Math.max(.45, 1.0 - .04 * (G.level - 1));
 const SHOP_COOL = 45;
 /* 체력 통을 2/3로: 모든 피해에 1.5배 */
 const HP_SCALE = 1.5;
-/* 부스터: 최고속 1.35배·가속 2배, 연료는 4배로 소모 */
-const BOOST_VMAX = 1.35, BOOST_ACCEL = 22, BOOST_FUEL = 4;
+/* 연료 통을 2/3로: 주행 소모 1.5배 (가득 ≈ 47초 전속) */
+const FUEL_SCALE = 1.5;
+/* 부스터: 최고속 1.7배·가속 40, 누르는 동안 가득 찬 연료가 6초면 바닥 (레벨 무관) */
+const BOOST_VMAX = 1.7, BOOST_ACCEL = 40, BOOST_SEC = 6;
 const kmhOf = (v) => Math.round(Math.abs(v) * 3.6);
 
 /* ============================================================
@@ -668,7 +670,7 @@ function step(dt) {
     else if (!wantBoost && boostOn) { boostOn = false; hud.fuelWrap.classList.remove('boost'); $('#padBoost').classList.remove('fire'); }
     boostT = boostOn ? Math.min(1, boostT + dt * 3) : Math.max(0, boostT - dt * 2);
     integrate(car, dt, boostOn ? BOOST_ACCEL : 11, vmaxPlayer() * surfaceMul(car) * (boostOn ? BOOST_VMAX : 1), input.brake, steer);
-    G.fuel -= dt * (0.32 + 1.1 * clamp(Math.abs(car.v) / vmaxPlayer(), 0, 1)) * fuelMul() * (boostOn ? BOOST_FUEL : 1);   // 가득 ≈ 70초, 부스트 중 4배
+    G.fuel -= dt * (boostOn ? 100 / BOOST_SEC : (0.32 + 1.1 * clamp(Math.abs(car.v) / vmaxPlayer(), 0, 1)) * fuelMul() * FUEL_SCALE);   // 주행 가득 ≈ 47초(레벨↑ 더 빨리), 부스트 중 6초
     if (boostOn) { const [bx, bz] = fwdOf(car.a); for (let k = 0; k < 3; k++) { const side = (k % 2 ? 1 : -1) * .52; const hot = Math.random() < .35; spawnParticle(car.x - bx * 2.25 - bz * side + (Math.random() - .5) * .25, (car.y || 0) + .42, car.z - bz * 2.25 + bx * side + (Math.random() - .5) * .25, -bx * 7 + (Math.random() - .5) * 1.5, .3 + Math.random() * .6, -bz * 7 + (Math.random() - .5) * 1.5, .1 + Math.random() * .14, hot ? 0xfff2b0 : (Math.random() < .5 ? 0xff7a1a : 0xffc23a), hot ? .2 : .26 + Math.random() * .14); } }
     G.t += dt; G.dist += Math.abs(car.v) * dt; G.kmhMax = Math.max(G.kmhMax, kmhOf(car.v));
     // 벽/차에 막혀 멈춰 있으면 후진 힌트
@@ -884,8 +886,8 @@ async function boot() {
   const errs = await loadModels((p) => { bar.style.width = Math.round(p * 100) + '%'; txt.textContent = msgs[Math.min(msgs.length - 1, Math.floor(p * msgs.length))]; });
   if (errs.some((e) => e)) { txt.textContent = '3D 모델을 불러오지 못했어요. 새로고침해 주세요.'; console.error(errs); return; }
   buildCity(); buildHero(); G = newGame(); resetWorld(); bindControls();
-  $('#ruleCtl').textContent = IS_TOUCH ? '◀ ▶ 버튼(또는 화면 좌⁠·⁠우 누르기)으로 조향, 가속은 자동, BRAKE로 감속·후진, 🔥BOOST를 누르는 동안 가속(연료 4배 소모)' : '← → 조향, 가속은 자동. ↓/Space 브레이크(멈춘 뒤 계속 누르면 후진), Shift 또는 ↑ 부스터(연료 4배 소모)';
-  hud.hint.textContent = IS_TOUCH ? '좌⁠·⁠우 조향 · 🔥BOOST 가속(연료↓↓) · 파란 정비 구역에서 복원+주유' : '← → 조향 · Space 브레이크 · Shift 부스터(연료↓↓) · 파란 정비 구역에서 복원+주유';
+  $('#ruleCtl').textContent = IS_TOUCH ? '◀ ▶ 버튼(또는 화면 좌⁠·⁠우 누르기)으로 조향, 가속은 자동, BRAKE로 감속·후진, 🔥BOOST를 누르는 동안 급가속(연료 가득 기준 6초면 바닥)' : '← → 조향, 가속은 자동. ↓/Space 브레이크(멈춘 뒤 계속 누르면 후진), Shift 또는 ↑ 부스터(급가속, 연료 가득 기준 6초면 바닥)';
+  hud.hint.textContent = IS_TOUCH ? '좌⁠·⁠우 조향 · 🔥BOOST 급가속(연료 확 줄어듦) · 파란 정비 구역에서 복원+주유' : '← → 조향 · Space 브레이크 · Shift 부스터(연료 확 줄어듦) · 파란 정비 구역에서 복원+주유';
   $('#loading').classList.add('done'); setTimeout(() => $('#loading').remove(), 600);
   show('#start'); paintBest(); Hall.load(); loop();
   document.addEventListener('pointerdown', function once() { if (G.mode === 'idle') Snd.menu(); document.removeEventListener('pointerdown', once); });
