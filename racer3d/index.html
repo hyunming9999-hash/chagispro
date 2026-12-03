@@ -90,22 +90,25 @@ button{font-family:inherit}
 /* ---------- HUD ---------- */
 #hud{position:absolute;inset:0;z-index:10;pointer-events:none;opacity:0;transition:opacity .3s;padding:max(10px,env(safe-area-inset-top)) 12px max(10px,env(safe-area-inset-bottom))}
 #hud.on{opacity:1}
-.hud-top{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.hud-top{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .timebox{padding:8px 14px;border-radius:16px;background:rgba(2,6,15,.6);box-shadow:inset 0 0 0 1px rgba(88,204,255,.35);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
 .timebox .lbl{font-size:10px;letter-spacing:.14em;color:var(--ice);font-weight:700}
 .timebox .t{font-family:var(--fh);font-size:34px;line-height:1;color:#fff;font-variant-numeric:tabular-nums}
 .timebox .t small{font-size:.5em;color:var(--ice)}
-.timebox .sub{display:flex;gap:10px;font-size:12px;color:var(--mist);margin-top:3px;font-variant-numeric:tabular-nums}
+.timebox .sub{display:flex;gap:10px;font-size:12px;color:var(--mist);margin-top:3px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.timebox .sub span{white-space:nowrap}
 .timebox .sub b{color:var(--amber)}
-.gauges{flex:1;max-width:260px;display:flex;flex-direction:column;gap:6px;padding:8px 10px;border-radius:14px;background:rgba(2,6,15,.6);box-shadow:inset 0 0 0 1px rgba(88,204,255,.35);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
-.g{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:7px;font-size:12px;font-weight:700;color:var(--ice)}
+.gauges{flex:1;min-width:170px;max-width:260px;display:flex;flex-direction:column;gap:6px;padding:8px 10px;border-radius:14px;background:rgba(2,6,15,.6);box-shadow:inset 0 0 0 1px rgba(88,204,255,.35);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+@media (max-width:460px){.gauges{order:3;flex-basis:100%;max-width:none;min-width:0;flex-direction:row;gap:10px;padding:6px 10px}.gauges .g{flex:1;min-width:0}}
+.g{display:grid;grid-template-columns:auto minmax(40px,1fr) auto;align-items:center;gap:7px;font-size:12px;font-weight:700;color:var(--ice)}
+.g>span:first-child{white-space:nowrap}
 .g .bar{height:10px;border-radius:6px;background:rgba(255,255,255,.12);overflow:hidden;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
 .g .bar i{display:block;height:100%;width:100%;border-radius:6px;background:linear-gradient(90deg,#39d98a,#9be15d);transition:width .25s,background .3s}
 .g.mid .bar i{background:linear-gradient(90deg,#ffb020,#ffd34a)}
 .g.low .bar i{background:linear-gradient(90deg,#ff3b2a,#ff8a70);animation:blink 1s steps(2) infinite}
 .g.fuel .bar i{background:linear-gradient(90deg,#1475cb,#5cb7f9)}
 .g.fuel.low .bar i{background:linear-gradient(90deg,#ff3b2a,#ff8a70);animation:blink 1s steps(2) infinite}
-.g .v{font-variant-numeric:tabular-nums;min-width:3.2em;text-align:right;color:#fff}
+.g .v{font-variant-numeric:tabular-nums;min-width:2.8em;text-align:right;color:#fff;white-space:nowrap}
 #minimap{width:118px;height:118px;border-radius:14px;background:rgba(2,6,15,.6);box-shadow:inset 0 0 0 1px rgba(88,204,255,.35);display:block;-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
 @keyframes blink{50%{opacity:.35}}
 #h-warn{position:absolute;left:50%;top:30%;transform:translateX(-50%);padding:.5em 1em;border-radius:12px;background:rgba(252,82,48,.85);font-weight:900;font-size:16px;white-space:nowrap;animation:blink .8s steps(2) infinite;box-shadow:0 0 24px rgba(252,82,48,.5)}
@@ -242,6 +245,6 @@ button{font-family:inherit}
   <!-- 로딩 -->
   <div id="loading"><div class="logo"><small>차기스 PRO</small>RACER 3D</div><div id="loadBarWrap"><div id="loadBar"></div></div><div id="loadTxt">3D 모델 불러오는 중…</div></div>
 </div>
-<script type="module" src="game.js"></script>
+<script type="module" src="game.js?v=5"></script>
 </body>
 </html>
