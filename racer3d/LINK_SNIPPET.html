@@ -1,0 +1,22 @@
+<!--
+  메인 페이지(index.html)에서 3D 버전으로 보내는 배너 (선택 사항)
+  ─ 붙여 넣는 위치: 기존 2D 게임 카드 </button> (id="openGame") 바로 다음 줄
+  ─ 아래 <style> 한 덩어리 + <a> 한 덩어리를 그대로 복사하면 됩니다.
+-->
+<style>
+.racer3d-link{position:relative;display:flex;align-items:center;gap:14px;margin:12px auto 0;max-width:var(--maxw,760px);padding:14px 16px;border-radius:16px;overflow:hidden;color:#fff;text-decoration:none;background:#0a1b38 url("racer3d/assets/keyart.jpg") center 38%/cover no-repeat;box-shadow:0 10px 28px rgba(10,27,56,.35)}
+.racer3d-link::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(10,27,56,.92) 0%,rgba(10,27,56,.72) 55%,rgba(10,27,56,.25) 100%)}
+.racer3d-link>*{position:relative}
+.racer3d-link .tag{flex:none;font:900 11px/1 "Noto Sans KR",sans-serif;letter-spacing:.08em;padding:6px 9px;border-radius:999px;background:#fc5230;color:#fff}
+.racer3d-link .t{flex:1;min-width:0}
+.racer3d-link .t b{display:block;font:400 22px/1.1 "Black Han Sans","Apple SD Gothic Neo",sans-serif;letter-spacing:.02em}
+.racer3d-link .t b i{font-style:normal;color:#5cb7f9}
+.racer3d-link .t small{display:block;margin-top:4px;font:500 12.5px/1.4 "Noto Sans KR",sans-serif;color:#b8e9ff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.racer3d-link .go{flex:none;font:900 13px/1 "Noto Sans KR",sans-serif;padding:10px 14px;border-radius:999px;background:linear-gradient(180deg,#5cb7f9,#1475cb);box-shadow:0 6px 16px rgba(20,117,203,.45)}
+@media (max-width:380px){.racer3d-link .t b{font-size:19px}.racer3d-link .go{padding:9px 11px}}
+</style>
+<a class="racer3d-link" href="racer3d/" aria-label="차기스 RACER 3D 플레이">
+  <span class="tag">NEW · 3D</span>
+  <span class="t"><b>차기스 RACER <i>3D</i></b><small>검은 차를 따돌리고 오래 버텨라 · 찌그러지면 차기스 PRO 매장으로</small></span>
+  <span class="go">플레이 ▶</span>
+</a>
