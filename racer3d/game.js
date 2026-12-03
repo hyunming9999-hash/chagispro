@@ -8,7 +8,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from './vendor/GLTFLoader.js';
 import { MeshoptDecoder } from './vendor/meshopt_decoder.module.js';
-import { Snd } from './audio.js?v=5';
+import { Snd } from './audio.js?v=6';
 
 const CFG = Object.assign({ rankEndpoint: '', game: '3d' }, window.CHAGIS_RACER3D || {});
 const $ = (s) => document.querySelector(s);
@@ -83,6 +83,10 @@ const fuelMul = () => Math.min(1.6, 1 + .03 * (G.level - 1));
 /* 받힌 뒤 멈칫하는 시간: 레벨이 오를수록 짧아짐 */
 const stunTime = () => Math.max(.45, 1.0 - .04 * (G.level - 1));
 const SHOP_COOL = 45;
+/* 체력 통을 2/3로: 모든 피해에 1.5배 */
+const HP_SCALE = 1.5;
+/* 부스터: 최고속 1.35배·가속 2배, 연료는 4배로 소모 */
+const BOOST_VMAX = 1.35, BOOST_ACCEL = 22, BOOST_FUEL = 4;
 const kmhOf = (v) => Math.round(Math.abs(v) * 3.6);
 
 /* ============================================================
@@ -646,10 +650,11 @@ function resetWorld() {
   G.car.x = 0; G.car.z = 20; G.car.a = 0; G.car.v = 0; G.car.y = 0;
   for (const sh of shops) { sh.cool = 0; paintShop(sh); }
   for (let i = 0; i < 12; i++) spawnCiv();
-  hud.pit.hidden = true; hud.warn.hidden = true; hud.shopArrow.hidden = true; input.left = input.right = input.brake = false;
+  hud.pit.hidden = true; hud.warn.hidden = true; hud.shopArrow.hidden = true; input.left = input.right = input.brake = input.boost = false; boostOn = false; boostT = 0; hud.fuelWrap.classList.remove('boost'); $('#padBoost').classList.remove('fire');
 }
 function paintShop(sh) { const open = sh.cool <= 0; sh.ring.material.color.setHex(open ? 0x5cb7f9 : 0x55606f); sh.beacon.material.color.setHex(open ? 0x5cb7f9 : 0x55606f); sh.pad.material.opacity = open ? 1 : .35; sh.lab.material.map = open ? sh.labOpen : sh.labCool; sh.lab.material.needsUpdate = true; }
-const input = { left: false, right: false, brake: false };
+const input = { left: false, right: false, brake: false, boost: false };
+let boostOn = false, boostT = 0;
 let camPos = new THREE.Vector3(), camLook = new THREE.Vector3(), heroYaw = 0, heroLean = 0, lastDanger = 0;
 
 function step(dt) {
@@ -658,17 +663,22 @@ function step(dt) {
   // ----- 플레이어 -----
   const steer = (input.left ? -1 : 0) + (input.right ? 1 : 0);
   if (G.mode === 'run' && !G.pit) {
-    integrate(car, dt, 11, vmaxPlayer() * surfaceMul(car), input.brake, steer);
-    G.fuel -= dt * (0.32 + 1.1 * clamp(Math.abs(car.v) / vmaxPlayer(), 0, 1)) * fuelMul();   // 가득 ≈ 70초 (레벨↑ 더 빨리)
+    const wantBoost = input.boost && !input.brake && G.fuel > 0.5 && car.v > 1;
+    if (wantBoost && !boostOn) { boostOn = true; Snd.lane(); hud.fuelWrap.classList.add('boost'); $('#padBoost').classList.add('fire'); }
+    else if (!wantBoost && boostOn) { boostOn = false; hud.fuelWrap.classList.remove('boost'); $('#padBoost').classList.remove('fire'); }
+    boostT = boostOn ? Math.min(1, boostT + dt * 3) : Math.max(0, boostT - dt * 2);
+    integrate(car, dt, boostOn ? BOOST_ACCEL : 11, vmaxPlayer() * surfaceMul(car) * (boostOn ? BOOST_VMAX : 1), input.brake, steer);
+    G.fuel -= dt * (0.32 + 1.1 * clamp(Math.abs(car.v) / vmaxPlayer(), 0, 1)) * fuelMul() * (boostOn ? BOOST_FUEL : 1);   // 가득 ≈ 70초, 부스트 중 4배
+    if (boostOn) { const [bx, bz] = fwdOf(car.a); for (let k = 0; k < 3; k++) { const side = (k % 2 ? 1 : -1) * .52; const hot = Math.random() < .35; spawnParticle(car.x - bx * 2.25 - bz * side + (Math.random() - .5) * .25, (car.y || 0) + .42, car.z - bz * 2.25 + bx * side + (Math.random() - .5) * .25, -bx * 7 + (Math.random() - .5) * 1.5, .3 + Math.random() * .6, -bz * 7 + (Math.random() - .5) * 1.5, .1 + Math.random() * .14, hot ? 0xfff2b0 : (Math.random() < .5 ? 0xff7a1a : 0xffc23a), hot ? .2 : .26 + Math.random() * .14); } }
     G.t += dt; G.dist += Math.abs(car.v) * dt; G.kmhMax = Math.max(G.kmhMax, kmhOf(car.v));
     // 벽/차에 막혀 멈춰 있으면 후진 힌트
     if (Math.abs(car.v) < 1.5 && !input.brake) { G.stuckT += dt; if (G.stuckT > 2 && G.t - G.stuckHint > 10) { G.stuckHint = G.t; toast(IS_TOUCH ? '🔄 막혔나요? BRAKE를 길게 누르면 후진!' : '🔄 막혔나요? Space(↓)를 길게 누르면 후진!', '#ffd34a'); } } else G.stuckT = 0;
     const Lv = 1 + Math.floor(G.t / LEVEL_SEC); if (Lv > G.level) { G.level = Lv; Snd.level(); banner('LEVEL ' + Lv, Lv % 3 === 0 ? '검은 차가 더 빠르고 더 세게 받습니다' : '검은 차들이 더 빨라집니다'); }
     if (chasers.length < chaserTarget()) { spawnChaser(); toast('🚨 검은 차 +1', '#ff8a70'); }
   } else if (G.mode === 'count') { car.v = 0; }
-  else if (G.mode === 'dead') { integrate(car, dt, 0, 0, true, 0); G.dead += dt; if (G.dead > 1.9) gameOver(); }
+  else if (G.mode === 'dead') { integrate(car, dt, 0, 0, true, 0); G.dead += dt; if (G.dead > 1.9) gameOver(); if (boostOn) { boostOn = false; hud.fuelWrap.classList.remove('boost'); $('#padBoost').classList.remove('fire'); } }
   // 벽/장애물: 법선 속도 11m/s↑로 박으면 2~7% 손상 — 긁히는 건 속도만 깎임
-  if (G.pit) updatePit(dt); else collideBoxes(car, VEH.hero.len, (impact, px, pz) => { if (G.mode !== 'run') return; if (impact > 11) { G.dmg = Math.min(100, G.dmg + clamp((impact - 9) * .5, 2, 7) * dmgMul()); if (window.__racerLog) window.__racerLog.push({ t: +G.t.toFixed(1), who: 'wall', imp: +impact.toFixed(1) }); G.shake = Math.max(G.shake, .25); Snd.hit(false); burst(px, (car.y || 0) + .6, pz, 10, 0xffd34a, 4); if (navigator.vibrate) try { navigator.vibrate(30); } catch (e) {} } else if (impact > 5) { G.shake = Math.max(G.shake, .12); burst(px, (car.y || 0) + .5, pz, 4, 0xffd34a, 2.5); } });
+  if (G.pit) updatePit(dt); else collideBoxes(car, VEH.hero.len, (impact, px, pz) => { if (G.mode !== 'run') return; if (impact > 11) { G.dmg = Math.min(100, G.dmg + clamp((impact - 9) * .5, 2, 7) * dmgMul() * HP_SCALE); if (window.__racerLog) window.__racerLog.push({ t: +G.t.toFixed(1), who: 'wall', imp: +impact.toFixed(1) }); G.shake = Math.max(G.shake, .25); Snd.hit(false); burst(px, (car.y || 0) + .6, pz, 10, 0xffd34a, 4); if (navigator.vibrate) try { navigator.vibrate(30); } catch (e) {} } else if (impact > 5) { G.shake = Math.max(G.shake, .12); burst(px, (car.y || 0) + .5, pz, 4, 0xffd34a, 2.5); } });
   if (G.immune > 0) G.immune -= dt;
   // ----- 추격차 / 시민차 -----
   for (const c of chasers) { c.hitCool -= dt; if (G.mode === 'count') { c.v = 0; continue; } driveAI(c, dt, true); }   // 카운트다운 중엔 대기
@@ -685,7 +695,7 @@ function step(dt) {
       collideCars(me, c, (imp, hx, hz, nx, nz) => {
         car.x = me.x; car.z = me.z; car.v = me.v;
         if (G.immune > 0 || (isCh && (c.hitCool > 0 || c.stun > 0)) || imp < 2.5) return;   // 살짝 밀리는 접촉은 무손상
-        const dmg = (isCh ? clamp(4 + imp * .9, 8, 26) : clamp(1 + imp * .4, 2, 8)) * dmgMul();
+        const dmg = (isCh ? clamp(4 + imp * .9, 8, 26) : clamp(1 + imp * .4, 2, 8)) * dmgMul() * HP_SCALE;
         G.dmg = Math.min(100, G.dmg + dmg); G.hits++; G.shake = Math.max(G.shake, isCh ? .55 : .3); G.immune = isCh ? .7 : .5; if (isCh) { c.hitCool = 1.2; c.stun = stunTime(); }
         if (window.__racerLog) window.__racerLog.push({ t: +G.t.toFixed(1), who: isCh ? 'chaser' : 'civ', dmg: +dmg.toFixed(1), imp: +imp.toFixed(1), v: +car.v.toFixed(1), cv: +c.v.toFixed(1) });
         Snd.hit(isCh); burst(hx, (car.y || 0) + .8, hz, isCh ? 26 : 10, 0xffd34a, 7); burst(hx, (car.y || 0) + .9, hz, 10, 0xff5a2a, 5);
@@ -724,9 +734,9 @@ function step(dt) {
   const cy = car.y || 0; const tgt = _v3.set(car.x - fx * bk, cy + upp, car.z - fz * bk); tgt.y = Math.max(tgt.y, terrainH(tgt.x, tgt.z) + 1.6);
   const k = 1 - Math.pow(.0025, dt); camPos.lerp(tgt, k); camPos.y = Math.max(camPos.y, terrainH(camPos.x, camPos.z) + 1.4);
   const look = new THREE.Vector3(car.x + fx * 7, cy + 1.0 + (car.slope || 0) * 7, car.z + fz * 7); camLook.lerp(look, Math.min(1, dt * 6));
-  const shake = G.shake > 0 ? G.shake : 0; if (G.shake > 0) G.shake -= dt;
+  const shake = (G.shake > 0 ? G.shake : 0) + boostT * .12; if (G.shake > 0) G.shake -= dt;
   camera.position.set(camPos.x + (Math.random() - .5) * shake * .5, camPos.y + (Math.random() - .5) * shake * .35, camPos.z + (Math.random() - .5) * shake * .5);
-  camera.lookAt(camLook); camera.fov += ((60 + sp * 16) - camera.fov) * Math.min(1, dt * 3); camera.updateProjectionMatrix();
+  camera.lookAt(camLook); camera.fov += ((60 + sp * 16 + boostT * 9) - camera.fov) * Math.min(1, dt * 3); camera.updateProjectionMatrix();
   skyDome.position.x = camera.position.x; skyDome.position.z = camera.position.z;
   moon.position.set(car.x - 25, 40 + (car.y || 0), car.z + 18); moon.target.position.set(car.x, car.y || 0, car.z);
   Snd.speed(kmhOf(car.v), G.level, G.pit ? (G.pit.phase === 'work' ? 0 : .5) : 1);
@@ -767,11 +777,11 @@ function loop() {
    입력
    ============================================================ */
 function bindControls() {
-  const keys = { ArrowLeft: 'left', a: 'left', A: 'left', ArrowRight: 'right', d: 'right', D: 'right', ArrowDown: 'brake', s: 'brake', S: 'brake', ' ': 'brake' };
+  const keys = { ArrowLeft: 'left', a: 'left', A: 'left', ArrowRight: 'right', d: 'right', D: 'right', ArrowDown: 'brake', s: 'brake', S: 'brake', ' ': 'brake', Shift: 'boost', ArrowUp: 'boost', w: 'boost', W: 'boost', z: 'boost', Z: 'boost' };
   addEventListener('keydown', (e) => { if (keys[e.key]) { input[keys[e.key]] = true; e.preventDefault(); } else if (e.key === 'Escape' || e.key === 'p' || e.key === 'P') { if (G.mode === 'run' || G.mode === 'count') pause(); else if (G.mode === 'paused') resume(); } else if (e.key === 'Enter' && (G.mode === 'idle' || G.mode === 'over') && !$('#start').hidden) startRun(); });
   addEventListener('keyup', (e) => { if (keys[e.key]) input[keys[e.key]] = false; });
   const hold = (id, k) => { const b = $(id); const on = (e) => { e.preventDefault(); input[k] = true; b.classList.add('on'); }; const off = () => { input[k] = false; b.classList.remove('on'); }; b.addEventListener('pointerdown', on); ['pointerup', 'pointercancel', 'pointerleave', 'lostpointercapture'].forEach((ev) => b.addEventListener(ev, off)); b.addEventListener('contextmenu', (e) => e.preventDefault()); };
-  hold('#padL', 'left'); hold('#padR', 'right'); hold('#padB', 'brake');
+  hold('#padL', 'left'); hold('#padR', 'right'); hold('#padB', 'brake'); hold('#padBoost', 'boost');
   // 화면 좌/우 절반 누르고 있기 = 조향 (패드 밖 영역)
   const stage = $('#stage'); const touches = new Map();
   stage.addEventListener('pointerdown', (e) => { if (e.target.closest('button,a,input,.screen,#pads')) return; if (G.mode !== 'run' && G.mode !== 'count') return; const k = e.clientX < innerWidth / 2 ? 'left' : 'right'; touches.set(e.pointerId, k); input[k] = true; });
@@ -874,8 +884,8 @@ async function boot() {
   const errs = await loadModels((p) => { bar.style.width = Math.round(p * 100) + '%'; txt.textContent = msgs[Math.min(msgs.length - 1, Math.floor(p * msgs.length))]; });
   if (errs.some((e) => e)) { txt.textContent = '3D 모델을 불러오지 못했어요. 새로고침해 주세요.'; console.error(errs); return; }
   buildCity(); buildHero(); G = newGame(); resetWorld(); bindControls();
-  $('#ruleCtl').textContent = IS_TOUCH ? '◀ ▶ 버튼(또는 화면 좌⁠·⁠우 누르기)으로 조향, 가속은 자동, BRAKE로 감속·후진' : '← → 로 조향, 가속은 자동. ↓ 또는 Space 브레이크(멈춘 뒤 계속 누르면 후진)';
-  hud.hint.textContent = IS_TOUCH ? '화면 좌⁠·⁠우를 누르고 있으면 조향 · 파란 정비 구역에 들어가면 복원+주유' : '← → 조향 · Space 브레이크 · 파란 정비 구역에 들어가면 복원+주유';
+  $('#ruleCtl').textContent = IS_TOUCH ? '◀ ▶ 버튼(또는 화면 좌⁠·⁠우 누르기)으로 조향, 가속은 자동, BRAKE로 감속·후진, 🔥BOOST를 누르는 동안 가속(연료 4배 소모)' : '← → 조향, 가속은 자동. ↓/Space 브레이크(멈춘 뒤 계속 누르면 후진), Shift 또는 ↑ 부스터(연료 4배 소모)';
+  hud.hint.textContent = IS_TOUCH ? '좌⁠·⁠우 조향 · 🔥BOOST 가속(연료↓↓) · 파란 정비 구역에서 복원+주유' : '← → 조향 · Space 브레이크 · Shift 부스터(연료↓↓) · 파란 정비 구역에서 복원+주유';
   $('#loading').classList.add('done'); setTimeout(() => $('#loading').remove(), 600);
   show('#start'); paintBest(); Hall.load(); loop();
   document.addEventListener('pointerdown', function once() { if (G.mode === 'idle') Snd.menu(); document.removeEventListener('pointerdown', once); });
