@@ -45,9 +45,9 @@ function doPost(e) {
       if (score < 10 || score > 72000) return out({ ok: false, error: '기록 범위를 벗어났어요.' });
       if (Math.abs(score - secs * 10) > 5) return out({ ok: false, error: '기록 검증에 실패했어요.' });
     } else {
-      // 2D: 거리(m). 비정상적으로 큰 값/속도는 거부
+      // 2D: 거리(m). 명백히 비정상적인 값만 거부 (평균 250m/s 초과, 10만m 초과)
       if (score > 100000) return out({ ok: false, error: '기록 범위를 벗어났어요.' });
-      if (score / secs > 120) return out({ ok: false, error: '기록 검증에 실패했어요.' });
+      if (score / secs > 250) return out({ ok: false, error: '기록 검증에 실패했어요.' });
     }
 
     // 같은 닉네임 연타 방지 (3초)
