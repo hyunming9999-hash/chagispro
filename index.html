@@ -400,34 +400,6 @@ a[x-apple-data-detectors]{color:inherit!important;text-decoration:none!important
 .racer-card .best b{display:block;color:var(--amber);font-size:1.25em;font-variant-numeric:tabular-nums}
 @keyframes racerBlink{50%{opacity:.25}}
 @media (prefers-reduced-motion:reduce){.racer-card .chip i{animation:none}.racer-card{transition:none}}
-/* ---------- 3D 카드 (RACER 3D 입구). 2D 카드(#openGame)는 숨기고, 3D 카드 안의 버튼으로 연다 ---------- */
-.racer-card[hidden]{display:none}
-.racer-card--3d{cursor:default}
-.racer-card--3d .bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:72% 50%;z-index:-2;transform-origin:62% 55%;animation:cardKb 18s ease-in-out infinite alternate}
-.racer-card--3d .bgv{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:72% 50%;z-index:-2;opacity:0;transition:opacity .9s ease;pointer-events:none}
-.racer-card--3d.vid .bgv{opacity:1}
-.racer-card--3d.vid .bg{animation:none}
-.racer-card--3d .glint{position:absolute;inset:0;z-index:0;pointer-events:none;background:linear-gradient(105deg,transparent 42%,rgba(255,255,255,.075) 50%,transparent 58%);transform:translateX(-130%);animation:cardGlint 9s ease-in-out 1.5s infinite}
-.racer-card--3d .play{animation:cardPlay 2.6s ease-in-out infinite}
-.racer-card--3d .ttl .e i{animation:card3dGlow 3s ease-in-out infinite}
-@keyframes cardKb{from{transform:scale(1)}to{transform:scale(1.07)}}
-@keyframes cardGlint{0%,68%{transform:translateX(-130%)}100%{transform:translateX(130%)}}
-@keyframes cardPlay{0%,100%{box-shadow:0 0 0 2px rgba(255,255,255,.18) inset,0 6px 20px rgba(20,115,199,.55)}50%{box-shadow:0 0 0 2px rgba(255,255,255,.3) inset,0 6px 26px rgba(92,183,249,.85),0 0 0 7px rgba(92,183,249,.16)}}
-@keyframes card3dGlow{0%,100%{filter:drop-shadow(0 0 10px rgba(255,205,74,.35))}50%{filter:drop-shadow(0 0 22px rgba(255,205,74,.8))}}
-@media (prefers-reduced-motion:reduce){.racer-card--3d .bg,.racer-card--3d .glint,.racer-card--3d .play,.racer-card--3d .ttl .e i{animation:none}}
-.racer-card--3d .shade{background:linear-gradient(90deg,rgba(2,6,15,.9) 0%,rgba(2,6,15,.66) 40%,rgba(2,6,15,.12) 70%,rgba(2,6,15,0) 100%),linear-gradient(0deg,rgba(2,6,15,.78),rgba(2,6,15,0) 50%)}
-.racer-card--3d .chip.new{background:rgba(252,82,48,.2);box-shadow:inset 0 0 0 1px rgba(252,82,48,.75);color:#ffb3a3;letter-spacing:.1em}
-.racer-card--3d .chip.new i{background:#fc5230;box-shadow:0 0 8px #fc5230}
-.racer-card--3d .ttl .e i{font-style:inherit;background:linear-gradient(90deg,#ffe9a8,#ffcd4a 60%,#ffb02e);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 14px rgba(255,205,74,.45))}
-.racer-card--3d .sub{max-width:16em;text-shadow:0 1px 8px rgba(2,6,15,.9)}
-.racer-card--3d .play{position:static;text-decoration:none;color:#fff;cursor:pointer}
-.racer-card--3d .play::after{content:"";position:absolute;inset:0;border-radius:inherit}
-.racer-card--3d .king,.racer-card--3d .best{position:relative;z-index:2}
-.racer-card--3d .alt2d{position:relative;z-index:2;align-self:flex-start;max-width:100%;margin-top:calc(var(--cw)*1.4);padding:.55em .95em .55em .75em;border:0;border-radius:.7em;background:linear-gradient(90deg,rgba(255,205,74,.22),rgba(255,205,74,.05));box-shadow:inset 0 0 0 1.5px rgba(255,205,74,.7),0 0 18px rgba(255,205,74,.14);color:#fff;font-family:inherit;font-size:max(calc(var(--cw)*2.76*var(--fit)),calc(9.5px*var(--fit)));line-height:1.3;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
-.racer-card--3d .alt2d b{color:var(--amber)}
-.racer-card--3d .alt2d small{display:block;margin-top:.15em;font-size:.74em;color:#c9d8ea}
-.racer-card--3d .alt2d:hover{box-shadow:inset 0 0 0 1.5px rgba(255,205,74,1),0 0 22px rgba(255,205,74,.25)}
-.racer-card--3d .alt2d:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
 
 #gameModal{padding:0;background:rgba(1,4,11,.92)}
 .racer-sheet{position:relative;width:min(100%,460px);height:100%;max-height:min(100%,860px);display:flex;flex-direction:column;background:#02060f;border:0;border-radius:0;box-shadow:none;overflow:hidden}
@@ -552,28 +524,7 @@ a[x-apple-data-detectors]{color:inherit!important;text-decoration:none!important
     </ul>
   </section>
 
-  <div class="racer-card racer-card--3d" id="card3d">
-    <img class="bg" src="racer3d/assets/card.jpg" alt="" decoding="async">
-    <video class="bgv" muted loop playsinline preload="none" disablepictureinpicture disableremoteplayback aria-hidden="true" tabindex="-1"></video>
-    <span class="shade" aria-hidden="true"></span>
-    <span class="glint" aria-hidden="true"></span>
-    <span class="in"><span class="stack">
-      <span class="chips">
-        <span class="chip new"><i aria-hidden="true"></i>NEW · 3D</span>
-        <span class="chip">MINI GAME · 명예의 전당</span>
-        <span class="king" id="king3d" hidden><span class="crown" aria-hidden="true">👑</span><span><small>현재 1위</small><span class="nm"></span></span></span>
-      </span>
-      <span class="ttl"><span class="k">차기스</span><span class="e">RACER <i>3D</i></span></span>
-      <span class="sub">검은 차를 따돌리고 오래 버텨라! 찌그러지면 차기스 PRO 매장으로.</span>
-      <span class="row">
-        <a class="play" href="racer3d/" aria-label="차기스 RACER 3D 플레이"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M7 4.5v15a1 1 0 0 0 1.5.86l12.4-7.5a1 1 0 0 0 0-1.72L8.5 3.64A1 1 0 0 0 7 4.5z"/></svg>플레이</a>
-        <span class="best" id="best3d" hidden>내 최고 기록<b>0초</b></span>
-      </span>
-      <button type="button" class="alt2d" id="open2d">🎁 <b>2D 버전</b> 플레이 · <b><span data-coupon-m>1,000</span>m 돌파 시</b> 수리비 <b>1만원 할인권</b><small>결과 화면 캡처 제시 · 다른 쿠폰과 중복 불가</small></button>
-    </span></span>
-  </div>
-
-  <button type="button" class="racer-card" id="openGame" aria-label="미니게임 차기스 RACER 시작하기" hidden>
+  <button type="button" class="racer-card" id="openGame" aria-label="미니게임 차기스 RACER 시작하기">
     <canvas id="racerThumb" aria-hidden="true"></canvas>
     <span class="shade" aria-hidden="true"></span>
     <span class="in"><span class="stack">
@@ -1578,7 +1529,6 @@ function drawThumb(){
   render(tctx,demo); tctx.restore();
 }
 function thumbLoop(t){
-  if(!demo){tRaf=0; return;}   /* 2D 카드가 숨겨져 있으면(3D 카드가 대표) 데모를 돌리지 않음 */
   var dt=Math.min(.05,(t-tLast)/1000||0); tLast=t;
   demoAI(demo); var hitCar=advance(demo,dt,false);
   if(hitCar){demo.cars.splice(demo.cars.indexOf(hitCar),1);}
@@ -1963,41 +1913,6 @@ fitThumb(); drawThumb();
 if(document.fonts&&document.fonts.ready){document.fonts.ready.then(function(){drawThumb(); fitCard();});}
 thumbGo();
 loadHall();
-
-/* ================= 3D 카드: 2D 열기 버튼 · 3D 1위 · 내 3D 최고 기록 ================= */
-(function(){
-  var c3=$('#card3d'), k=$('#king3d'), b3=$('#best3d'); if(!c3){return;}
-  function fmt(sec){var m=Math.floor(sec/60), r=sec-m*60, w=Math.floor(r); return (m?m+':'+(w<10?'0':'')+w:String(w))+'.'+Math.floor((r%1)*10)+'초';}
-  function fit3d(){
-    var st=c3.querySelector('.stack'), inEl=c3.querySelector('.in'); c3.style.setProperty('--fit','1');
-    var f=1, n=0, cs=getComputedStyle(inEl), pad=parseFloat(cs.paddingTop)+parseFloat(cs.paddingBottom);
-    while(n<20&&st.offsetHeight+pad>c3.clientHeight+1){f=Math.round((f-.04)*100)/100; c3.style.setProperty('--fit',String(f)); n++;}
-  }
-  $('#open2d').addEventListener('click',open);
-  try{var bb=parseFloat(localStorage.getItem('chagisRacer3dBest'))||0; if(bb>0){b3.hidden=false; b3.querySelector('b').textContent=fmt(bb);}}catch(e){}
-  if(RANK){
-    timeoutFetch(RANK+(RANK.indexOf('?')>-1?'&':'?')+'action=top&game=3d',{method:'GET'},8000)
-      .then(function(r){return r.json();})
-      .then(function(j){ if(j&&j.ok&&j.game==='3d'&&j.top&&j.top[0]){ k.hidden=false; var nm=k.querySelector('.nm'); nm.textContent=j.top[0].nick+' '; var b=document.createElement('b'); b.textContent=fmt(Number(j.top[0].score)/10); nm.appendChild(b); } fit3d(); })
-      .catch(function(){});
-  }
-  if('ResizeObserver' in window){new ResizeObserver(fit3d).observe(c3);}
-  fit3d(); if(document.fonts&&document.fonts.ready){document.fonts.ready.then(fit3d);}
-  /* 배경 영상(6초 루프, 약 1MB): 카드가 화면 근처에 올 때만 내려받고, 화면 밖·탭 숨김이면 멈춤.
-     움직임 줄이기 설정·데이터 절약 모드·자동재생 차단이면 정지 이미지 + CSS 움직임만 */
-  var v=c3.querySelector('.bgv'), reduceM=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches, saveD=navigator.connection&&navigator.connection.saveData;
-  if(v&&!reduceM&&!saveD&&v.canPlayType&&v.canPlayType('video/mp4')){
-    var armed=false;
-    var tryPlay=function(){ v.muted=true; var p=v.play(); if(p&&p.then){p.then(function(){c3.classList.add('vid');}).catch(function(){});} };
-    var arm=function(){ if(armed){return;} armed=true; v.src='racer3d/assets/card.mp4'; v.load(); tryPlay(); };
-    v.addEventListener('playing',function(){c3.classList.add('vid');});
-    v.addEventListener('error',function(){c3.classList.remove('vid');});
-    if('IntersectionObserver' in window){
-      new IntersectionObserver(function(es){ if(es[0].isIntersecting){ arm(); if(v.paused){tryPlay();} } else if(armed&&!v.paused){ v.pause(); } },{rootMargin:'240px'}).observe(c3);
-    } else { arm(); }
-    document.addEventListener('visibilitychange',function(){ if(!armed){return;} if(document.hidden){v.pause();} else {tryPlay();} });
-  }
-})();
 })();
 </script>
 
