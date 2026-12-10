@@ -1794,7 +1794,7 @@ function crash(k){
   else{$('#gToGo').textContent='🎁 '+(COUPON_M-s).toLocaleString('ko-KR')+'m만 더 가면 1만원 할인권!';}
   showScreen('end');
   var reveal=function(){
-    var q=hallLoaded&&qualifies(s);
+    var q=hallLoaded?qualifies(s):s>0;   /* 순위를 못 불러왔어도 등록 기회는 주고, 판정은 서버가 */
     $('#gEnter').hidden=true; $('#gPosted').hidden=true; $('#gNickErr').textContent='';
     paintHall();
     if(q&&myNick){autoSubmit(s);} else if(q){showEntry(s,'new');}
@@ -1811,7 +1811,7 @@ function move(d){
 var entryMode='new';
 function showEntry(s,modeName){
   entryMode=modeName;
-  $('#gEnterLabel').textContent=modeName==='rename'?'다음 판부터 쓸 닉네임을 입력해 주세요':'🏆 명예의 전당 '+rankOf(s)+'위 진입! 닉네임을 남겨주세요';
+  $('#gEnterLabel').textContent=modeName==='rename'?'다음 판부터 쓸 닉네임을 입력해 주세요':(hallLoaded?'🏆 명예의 전당 '+rankOf(s)+'위 진입! 닉네임을 남겨주세요':'🏆 명예의 전당에 도전! 닉네임을 남겨주세요');
   $('#gNickBtn').textContent=modeName==='rename'?'저장':'등록';
   $('#gNick').value=myNick; $('#gNickBtn').disabled=false; $('#gEnter').hidden=false; $('#gPosted').hidden=true;
 }

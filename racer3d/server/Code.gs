@@ -45,9 +45,11 @@ function doPost(e) {
       if (score < 10 || score > 72000) return out({ ok: false, error: '기록 범위를 벗어났어요.' });
       if (Math.abs(score - secs * 10) > 5) return out({ ok: false, error: '기록 검증에 실패했어요.' });
     } else {
-      // 2D: 거리(m). 비정상적으로 큰 값/속도는 거부
-      if (score > 100000) return out({ ok: false, error: '기록 범위를 벗어났어요.' });
-      if (score / secs > 120) return out({ ok: false, error: '기록 검증에 실패했어요.' });
+      // 2D: 거리(m). 게임 공식으로 계산한 '그 시간에 가능한 최대 기록'을 넘으면 거부
+      //   기본 거리 = (260·t + 5·t²)/9 m  (속도 260+10t px/s, 9px = 1m) + 코인(+100m)·아슬아슬 회피(+20m) 보너스 상한 220m/s
+      //   ※ 예전의 '평균 120 m/s' 고정 상한은 70초 넘게 버틴 정상 기록(≈8,000m 이상)을 모두 거절해 명예의 전당이 7,944m에서 멈춰 있었음
+      if (secs > 3600 || score > 200000) return out({ ok: false, error: '기록 범위를 벗어났어요.' });
+      if (score > maxScore2d(secs)) return out({ ok: false, error: '기록 검증에 실패했어요.' });
     }
 
     // 같은 닉네임 연타 방지 (3초)
@@ -66,6 +68,9 @@ function doPost(e) {
     try { lock.releaseLock(); } catch (x) {}
   }
 }
+
+/* 2D에서 secs초 동안 낼 수 있는 최대 기록(m). 여유 15% + 보너스 220m/s + 500m */
+function maxScore2d(secs) { return ((260 * secs + 5 * secs * secs) / 9) * 1.15 + 220 * secs + 500; }
 
 /* ---------- 시트 ---------- */
 function sheet(game) {
